@@ -14,6 +14,9 @@ settings-styling-theme-provider = Theme Provider
 settings-styling-theming-monitor = Theming Monitor
     .description = Monitor whose wallpaper drives color extraction
 
+settings-styling-custom-css = Custom CSS
+    .description = Path to a CSS file appended after all generated styles
+
 ## Matugen Configuration
 
 settings-styling-matugen-scheme = Matugen Scheme

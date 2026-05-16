@@ -6,7 +6,7 @@ use futures::{
 };
 use relm4::ComponentSender;
 use wayle_config::schemas::styling::ThemeProvider;
-use wayle_styling::{STATIC_CSS, theme_css};
+use wayle_styling::{STATIC_CSS, load_custom_css, theme_css};
 use wayle_widgets::{watch, watchers::changes_stream};
 
 use crate::shell::{Shell, ShellCmd, ShellInput, ShellServices};
@@ -26,6 +26,7 @@ pub fn spawn(sender: &ComponentSender<Shell>, services: &ShellServices) {
     let bar_stream = changes_stream(&config.bar);
     let global_scale_stream = config.styling.scale.watch();
     let global_rounding_stream = config.styling.rounding.watch();
+    let custom_css_stream = config.styling.custom_css.watch();
 
     let theme_provider_stream = config
         .styling
@@ -46,6 +47,7 @@ pub fn spawn(sender: &ComponentSender<Shell>, services: &ShellServices) {
             bar_stream,
             global_scale_stream,
             global_rounding_stream,
+            custom_css_stream,
             theme_provider_stream,
             extraction_stream,
         ],
@@ -56,6 +58,7 @@ pub fn spawn(sender: &ComponentSender<Shell>, services: &ShellServices) {
 fn build_css(config: &wayle_config::Config) -> String {
     let palette = config.styling.palette();
     let theme = theme_css(&palette, &config.general, &config.bar, &config.styling);
+    let custom = load_custom_css(&config.styling.custom_css.get());
 
-    format!("{STATIC_CSS}\n{theme}")
+    format!("{STATIC_CSS}\n{theme}\n{custom}")
 }

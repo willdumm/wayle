@@ -6,6 +6,7 @@ use crate::{
     editors::{
         color::color,
         enum_select::enum_select,
+        file_picker::file_path,
         number::{number_newtype, number_u8},
         slider::{normalized, percentage, signed_normalized},
         text::text,
@@ -29,6 +30,10 @@ pub(crate) fn entry(config: &Config) -> LeafEntry {
         spec: page_spec(
             "settings-page-theme",
             vec![
+                SectionSpec {
+                    title_key: "settings-section-appearance",
+                    items: vec![file_path(&styling.custom_css)],
+                },
                 SectionSpec {
                     title_key: "settings-section-provider",
                     items: vec![

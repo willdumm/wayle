@@ -39,6 +39,12 @@ pub struct StylingConfig {
     #[default(String::new())]
     pub theming_monitor: ConfigProperty<String>,
 
+    /// Path to a user CSS file appended after all generated styles. Empty = disabled.
+    /// Supports `~` expansion; relative paths resolve from the wayle config directory.
+    #[serde(rename = "custom-css")]
+    #[default(String::new())]
+    pub custom_css: ConfigProperty<String>,
+
     /// Matugen color scheme type.
     #[serde(rename = "matugen-scheme")]
     #[default(MatugenScheme::default())]

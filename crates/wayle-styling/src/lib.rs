@@ -11,7 +11,7 @@ use std::path::PathBuf;
 pub use errors::Error;
 use tracing::error;
 use wayle_config::{
-    infrastructure::themes::Palette,
+    infrastructure::{paths::ConfigPaths, themes::Palette},
     schemas::{
         bar::BarConfig,
         general::GeneralConfig,
@@ -106,6 +106,61 @@ pub fn theme_css(
         bar_button_rounding_element = bar_button_values.element,
         bar_group_rounding_element = bar_group_values.element,
     )
+}
+
+/// Loads user-supplied custom CSS from a config path string.
+///
+/// Expands a leading `~` to `$HOME`. Relative paths resolve against the wayle
+/// config directory. Returns an empty string if `path` is empty, the file is
+/// missing, or any error occurs (with a warning logged).
+pub fn load_custom_css(path: &str) -> String {
+    if path.is_empty() {
+        return String::new();
+    }
+
+    let expanded = if let Some(rest) = path.strip_prefix("~/") {
+        match std::env::var("HOME") {
+            Ok(home) => PathBuf::from(home).join(rest),
+            Err(_) => {
+                tracing::warn!("custom-css: $HOME not set, cannot expand ~");
+                return String::new();
+            }
+        }
+    } else if path == "~" {
+        match std::env::var("HOME") {
+            Ok(home) => PathBuf::from(home),
+            Err(_) => {
+                tracing::warn!("custom-css: $HOME not set, cannot expand ~");
+                return String::new();
+            }
+        }
+    } else {
+        PathBuf::from(path)
+    };
+
+    let resolved = if expanded.is_absolute() {
+        expanded
+    } else {
+        match ConfigPaths::config_dir() {
+            Ok(dir) => dir.join(expanded),
+            Err(_) => {
+                tracing::warn!("custom-css: cannot determine config dir for relative path");
+                return String::new();
+            }
+        }
+    };
+
+    match std::fs::read_to_string(&resolved) {
+        Ok(css) => css,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            tracing::warn!(path = %resolved.display(), "custom-css file not found");
+            String::new()
+        }
+        Err(err) => {
+            tracing::warn!(path = %resolved.display(), error = %err, "failed to read custom-css");
+            String::new()
+        }
+    }
 }
 
 /// Compiles SCSS from disk (development only).

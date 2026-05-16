@@ -14,7 +14,7 @@ use relm4::{
 use tracing::{info, warn};
 use wayle_config::ConfigService;
 use wayle_icons::IconRegistry;
-use wayle_styling::{STATIC_CSS, theme_css};
+use wayle_styling::{STATIC_CSS, load_custom_css, theme_css};
 
 relm4::new_action_group!(AppActionGroup, "app");
 relm4::new_stateless_action!(QuitAction, AppActionGroup, "quit");
@@ -35,7 +35,8 @@ pub(crate) fn init_css_provider(
     let config = config_service.config();
     let palette = config.styling.palette();
     let theme = theme_css(&palette, &config.general, &config.bar, &config.styling);
-    let css = format!("{STATIC_CSS}\n{theme}");
+    let custom = load_custom_css(&config.styling.custom_css.get());
+    let css = format!("{STATIC_CSS}\n{theme}\n{custom}");
 
     provider.load_from_string(&css);
     info!("Initial CSS loaded");

@@ -5,7 +5,7 @@ use relm4::gtk::{
 };
 use tracing::warn;
 use wayle_config::ConfigService;
-use wayle_styling::{STATIC_CSS, theme_css};
+use wayle_styling::{STATIC_CSS, load_custom_css, theme_css};
 
 pub(super) fn load_css(config_service: &ConfigService) -> CssProvider {
     let Some(display) = Display::default() else {
@@ -26,6 +26,7 @@ pub(super) fn build_css(config_service: &ConfigService) -> String {
     let config = config_service.config();
     let palette = config.styling.palette();
     let theme = theme_css(&palette, &config.general, &config.bar, &config.styling);
+    let custom = load_custom_css(&config.styling.custom_css.get());
 
-    format!("{STATIC_CSS}\n{theme}")
+    format!("{STATIC_CSS}\n{theme}\n{custom}")
 }
