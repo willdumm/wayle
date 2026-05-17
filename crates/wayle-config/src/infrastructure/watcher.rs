@@ -20,6 +20,7 @@ use crate::{
 pub struct FileWatcher {
     config_service: Arc<ConfigService>,
     secrets_tx: watch::Sender<()>,
+    css_tx: watch::Sender<()>,
     _watcher: Arc<RecommendedWatcher>,
 }
 
@@ -29,6 +30,14 @@ impl FileWatcher {
     /// The receiver fires whenever `.env` files are reloaded.
     pub fn subscribe_secrets_reload(&self) -> watch::Receiver<()> {
         self.secrets_tx.subscribe()
+    }
+
+    /// Subscribes to custom CSS file change events.
+    ///
+    /// The receiver fires whenever a `.css` file in the config directory is
+    /// created, modified, or removed.
+    pub fn subscribe_css_reload(&self) -> watch::Receiver<()> {
+        self.css_tx.subscribe()
     }
 }
 
@@ -42,6 +51,7 @@ impl FileWatcher {
     pub fn start(config_service: Arc<ConfigService>) -> Result<Self, Error> {
         let (tx, rx) = mpsc::unbounded_channel();
         let (secrets_tx, _) = watch::channel(());
+        let (css_tx, _) = watch::channel(());
 
         let mut watcher = notify::recommended_watcher(move |result: Result<Event, _>| {
             if let Ok(event) = result {
@@ -64,6 +74,7 @@ impl FileWatcher {
         let file_watcher = Self {
             config_service,
             secrets_tx,
+            css_tx,
             _watcher: Arc::new(watcher),
         };
 
@@ -86,16 +97,24 @@ impl FileWatcher {
             let themes_dir = ConfigPaths::themes_dir();
             paths.iter().any(|path| path.starts_with(&themes_dir))
         };
+        let has_css_changes = paths.iter().any(|path| {
+            path.extension().is_some_and(|ext| ext == "css")
+        });
         let has_config_changes = paths.iter().any(|path| {
             !secrets::is_env_file(path) && {
                 let themes_dir = ConfigPaths::themes_dir();
                 !path.starts_with(&themes_dir)
+                    && !path.extension().is_some_and(|ext| ext == "css")
             }
         });
 
         if has_env_changes && let Ok(config_dir) = ConfigPaths::config_dir() {
             secrets::reload_env_files(&config_dir);
             let _ = self.secrets_tx.send(());
+        }
+
+        if has_css_changes {
+            let _ = self.css_tx.send(());
         }
 
         if has_theme_changes {

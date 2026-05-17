@@ -31,10 +31,6 @@ pub(crate) fn entry(config: &Config) -> LeafEntry {
             "settings-page-theme",
             vec![
                 SectionSpec {
-                    title_key: "settings-section-appearance",
-                    items: vec![file_path(&styling.custom_css)],
-                },
-                SectionSpec {
                     title_key: "settings-section-provider",
                     items: vec![
                         enum_select(&styling.theme_provider),
@@ -93,6 +89,10 @@ pub(crate) fn entry(config: &Config) -> LeafEntry {
                         toggle(&styling.pywal_light),
                         toggle(&styling.pywal_apply_globally),
                     ],
+                },
+                SectionSpec {
+                    title_key: "settings-section-style-override",
+                    items: vec![file_path(&styling.custom_css)],
                 },
             ],
         ),

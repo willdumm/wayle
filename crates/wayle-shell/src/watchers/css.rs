@@ -5,6 +5,7 @@ use futures::{
     stream::{self, BoxStream},
 };
 use relm4::ComponentSender;
+use tokio_stream::wrappers::WatchStream;
 use wayle_config::schemas::styling::ThemeProvider;
 use wayle_styling::{STATIC_CSS, load_custom_css, theme_css};
 use wayle_widgets::{watch, watchers::changes_stream};
@@ -13,8 +14,8 @@ use crate::shell::{Shell, ShellCmd, ShellInput, ShellServices};
 
 /// Spawns the CSS hot-reload watcher.
 ///
-/// Watches styling config properties and color extraction events. Regenerates
-/// theme CSS when config changes or after color extraction completes.
+/// Watches styling config properties, color extraction events, and the custom
+/// CSS file on disk. Regenerates theme CSS when any of these change.
 pub fn spawn(sender: &ComponentSender<Shell>, services: &ShellServices) {
     let config = services.config.config().clone();
 
@@ -39,6 +40,11 @@ pub fn spawn(sender: &ComponentSender<Shell>, services: &ShellServices) {
         None => stream::pending().boxed(),
     };
 
+    let css_file_stream: BoxStream<'static, ()> = match services.config.subscribe_css_reload() {
+        Some(rx) => Box::pin(WatchStream::new(rx).skip(1)),
+        None => stream::pending().boxed(),
+    };
+
     let config_clone = config.clone();
     watch!(sender,
         [
@@ -50,6 +56,7 @@ pub fn spawn(sender: &ComponentSender<Shell>, services: &ShellServices) {
             custom_css_stream,
             theme_provider_stream,
             extraction_stream,
+            css_file_stream,
         ],
         move || Ok::<_, std::convert::Infallible>(build_css(&config_clone)) => ShellCmd::CssRecompiled
     );

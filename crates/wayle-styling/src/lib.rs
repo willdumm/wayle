@@ -108,14 +108,13 @@ pub fn theme_css(
     )
 }
 
-/// Loads user-supplied custom CSS from a config path string.
+/// Resolves a custom CSS path string to an absolute `PathBuf`.
 ///
 /// Expands a leading `~` to `$HOME`. Relative paths resolve against the wayle
-/// config directory. Returns an empty string if `path` is empty, the file is
-/// missing, or any error occurs (with a warning logged).
-pub fn load_custom_css(path: &str) -> String {
+/// config directory. Returns `None` if the path is empty or cannot be resolved.
+pub fn resolve_custom_css_path(path: &str) -> Option<PathBuf> {
     if path.is_empty() {
-        return String::new();
+        return None;
     }
 
     let expanded = if let Some(rest) = path.strip_prefix("~/") {
@@ -123,7 +122,7 @@ pub fn load_custom_css(path: &str) -> String {
             Ok(home) => PathBuf::from(home).join(rest),
             Err(_) => {
                 tracing::warn!("custom-css: $HOME not set, cannot expand ~");
-                return String::new();
+                return None;
             }
         }
     } else if path == "~" {
@@ -131,23 +130,34 @@ pub fn load_custom_css(path: &str) -> String {
             Ok(home) => PathBuf::from(home),
             Err(_) => {
                 tracing::warn!("custom-css: $HOME not set, cannot expand ~");
-                return String::new();
+                return None;
             }
         }
     } else {
         PathBuf::from(path)
     };
 
-    let resolved = if expanded.is_absolute() {
+    Some(if expanded.is_absolute() {
         expanded
     } else {
         match ConfigPaths::config_dir() {
             Ok(dir) => dir.join(expanded),
             Err(_) => {
                 tracing::warn!("custom-css: cannot determine config dir for relative path");
-                return String::new();
+                return None;
             }
         }
+    })
+}
+
+/// Loads user-supplied custom CSS from a config path string.
+///
+/// Expands a leading `~` to `$HOME`. Relative paths resolve against the wayle
+/// config directory. Returns an empty string if `path` is empty, the file is
+/// missing, or any error occurs (with a warning logged).
+pub fn load_custom_css(path: &str) -> String {
+    let Some(resolved) = resolve_custom_css_path(path) else {
+        return String::new();
     };
 
     match std::fs::read_to_string(&resolved) {

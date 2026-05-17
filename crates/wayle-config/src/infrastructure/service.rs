@@ -139,6 +139,19 @@ impl ConfigService {
         })
     }
 
+    /// Subscribes to custom CSS file change events.
+    ///
+    /// Returns a receiver that fires whenever a `.css` file in the config
+    /// directory is created, modified, or removed. Returns `None` if the
+    /// watcher is not initialized.
+    pub fn subscribe_css_reload(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        self.watcher.read().ok().and_then(|guard| {
+            guard
+                .as_ref()
+                .map(|watcher| watcher.subscribe_css_reload())
+        })
+    }
+
     /// Persists runtime layer values to `runtime.toml`.
     ///
     /// Only values with runtime overrides are written.
